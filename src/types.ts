@@ -1,0 +1,11 @@
+export type TransitMode = 'subway' | 'light_metro' | 'light_rail' | 'tram';
+export type LineStatus = 'existing' | 'proposed' | 'under_construction' | 'alternative';
+
+export interface TransitLine {
+  ref: string;
+  name: string;
+  color: string;
+  mode: TransitMode;
+  status: LineStatus;
+  segments: [number, number][][]; // arrays of [lat, lon] pairs
+}
