@@ -37,3 +37,10 @@ export function fetchMetroLines(): Promise<OverpassResponse> {
 export function fetchTramLines(): Promise<OverpassResponse> {
   return loadJson('/data/trams.json');
 }
+
+export async function fetchPragueBoundary(): Promise<[number, number][]> {
+  const res = await fetch('/data/prague-boundary.json');
+  if (!res.ok) throw new Error(`Boundary load failed: ${res.status}`);
+  const f: { geometry: { coordinates: [number, number][][] } } = await res.json();
+  return f.geometry.coordinates[0];
+}

@@ -1,4 +1,4 @@
-import type { OverpassResponse, OsmWayMember } from './overpass';
+import type { OverpassResponse, OsmWayMember, OsmNodeMember } from './overpass';
 import type { TransitLine, TransitMode } from '../types';
 
 const METRO_COLORS: Record<string, string> = {
@@ -55,4 +55,20 @@ export function parseTransitLines(data: OverpassResponse): TransitLine[] {
     return order[a.mode] - order[b.mode];
   });
   return lines;
+}
+
+export function parseMetroStops(data: OverpassResponse): [number, number][] {
+  const seen = new Set<number>();
+  const stops: [number, number][] = [];
+  for (const relation of data.elements) {
+    if (relation.tags.route !== 'subway') continue;
+    for (const member of relation.members) {
+      if (member.type === 'node' && member.role === 'stop' && !seen.has(member.ref)) {
+        seen.add(member.ref);
+        const node = member as OsmNodeMember;
+        stops.push([node.lat, node.lon]);
+      }
+    }
+  }
+  return stops;
 }
