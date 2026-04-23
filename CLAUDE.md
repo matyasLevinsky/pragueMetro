@@ -9,7 +9,7 @@ Interactive visualizer for Prague's public transit network built on top of OpenS
 ## Tech Stack
 
 - **Vite + TypeScript** — build tooling and language
-- **Leaflet.js** — map rendering, tiles from OpenStreetMap
+- **MapLibre GL** — map rendering, tiles from OpenFreeMap (liberty style)
 - No UI framework; plain TypeScript to keep it lean
 
 ## Commands
@@ -30,10 +30,11 @@ node scripts/download-transit-data.mjs  # refresh cached OSM data
 4. Proposed lines (D, E, alternatives) live in `src/routes/proposed/` as TypeScript since they don't exist in OSM
 
 ### Key directories
-- `src/map/` — Leaflet map init, OSM tile layer, Prague centre (50.0755, 14.4378)
+- `src/map/` — MapLibre GL map init, OpenFreeMap tile layer, Prague centre (14.4210, 50.0874)
 - `src/data/` — `overpass.ts` loads JSON from `public/data/`; `parser.ts` converts to `TransitLine[]`
-- `src/layers/` — Leaflet rendering; metro=5px solid, trams=2.5px semi-transparent, proposed=dashed
+- `src/layers/` — MapLibre GL rendering; metro=5px solid, trams=2.5px semi-transparent, proposed=dashed
 - `src/routes/proposed/` — TypeScript files defining hypothetical/planned lines
+- `src/ui/` — plain-TS UI components; `layerControls.ts` renders the bottom-left layer toggle panel
 - `public/data/` — cached Overpass responses (metro.json, trams.json); refresh with the download script
 
 ### OSM data notes
@@ -51,3 +52,8 @@ node scripts/download-transit-data.mjs  # refresh cached OSM data
 
 ### Proposed lines
 Defined in `src/routes/proposed/*.ts` as `TransitLine` objects with `status: 'proposed' | 'under_construction' | 'alternative'`. Coordinates are [lat, lon] pairs (Leaflet convention). Line D coordinates are approximate and should be verified against official DPP alignment documents.
+
+### Layer controls (`src/ui/layerControls.ts`)
+`createLayerControls(map, groups)` builds a floating panel (bottom-left) with checkbox toggles.
+Each `LayerGroup` has `{ id, label, color?, layerIds }`. Toggling calls `map.setLayoutProperty(id, 'visibility', ...)` for every layer in the group.
+Groups are assembled in `main.ts` after all transit layers are rendered by scanning `map.getStyle().layers` for matching IDs/source-layers. Adding a new transit mode or proposed line will automatically appear in the correct group if the layer ID follows the `transit-layer-{mode}-{ref}` convention.
