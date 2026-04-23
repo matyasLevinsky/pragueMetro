@@ -1,10 +1,11 @@
 import type { Map } from 'maplibre-gl';
 
-const MUTED_GREEN = '#D4E3C8';
-const BUILDING_COLOR = '#F0C896';
+const DARK_GREEN     = '#364F3A';
+const BUILDING_COLOR = '#B07858';
+const BUILDING_OUTLINE = '#C8A888';
+const ROAD_FILL      = '#5E5448';
 const KEEP_PLACE_CLASSES = ['city', 'town', 'suburb', 'quarter', 'neighbourhood'];
 
-// Returns true for road fill/casing layers; excludes rail, paths, pedestrian, arrows
 function isRoadLine(id: string): boolean {
   return !id.includes('rail') && !id.includes('hatching') &&
          !id.includes('path') && !id.includes('pedestrian') &&
@@ -12,23 +13,7 @@ function isRoadLine(id: string): boolean {
 }
 
 export function applyStyleOverrides(map: Map): void {
-  // White halo inserted just below boundary_3 so the dark city line pops on any background.
-  // admin_level=3 = Praha as EU cohesion region (relation 435541) — the outer city boundary.
-  map.addLayer({
-    id: 'prague-city-boundary-halo',
-    type: 'line',
-    source: 'openmaptiles',
-    'source-layer': 'boundary',
-    filter: ['all', ['==', ['get', 'admin_level'], 3], ['!=', ['get', 'maritime'], 1]],
-    layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: {
-      'line-color': '#FFFFFF',
-      'line-width': ['interpolate', ['linear'], ['zoom'], 5, 6, 10, 10, 14, 14],
-      'line-opacity': 0.55,
-    },
-  }, 'boundary_3');
-
-  // Borough boundaries — below the outside mask, so they only show inside Prague.
+  // Borough boundaries — below the outside mask, visible only inside Prague.
   map.addLayer({
     id: 'prague-districts',
     type: 'line',
@@ -37,75 +22,129 @@ export function applyStyleOverrides(map: Map): void {
     minzoom: 9,
     filter: ['all', ['in', ['get', 'admin_level'], ['literal', [5, 6]]], ['!=', ['get', 'maritime'], 1]],
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#111111', 'line-width': 2, 'line-opacity': 0.8 },
+    paint: { 'line-color': '#FFFFFF', 'line-width': 1.5, 'line-opacity': 0.55 },
   });
 
   for (const layer of map.getStyle().layers) {
     const sl = (layer as { 'source-layer'?: string })['source-layer'];
     const filterStr = JSON.stringify((layer as { filter?: unknown }).filter ?? []);
 
-    // Unify all greenery to one muted grey-green
-    if ((sl === 'landcover' || sl === 'landuse') && layer.type === 'fill') {
-      map.setPaintProperty(layer.id, 'fill-color', MUTED_GREEN);
-      map.setPaintProperty(layer.id, 'fill-opacity', 0.5);
+    // Map background → dark cold grey (unbuilt areas)
+    if (layer.id === 'background') {
+      map.setPaintProperty(layer.id, 'background-color', '#4E5A64');
+    }
+
+    // All greenery → dark forest green, no outline
+    if ((sl === 'landcover' || sl === 'landuse' || sl === 'park') && layer.type === 'fill') {
+      map.setPaintProperty(layer.id, 'fill-color', DARK_GREEN);
+      map.setPaintProperty(layer.id, 'fill-opacity', 0.85);
+      try { map.setPaintProperty(layer.id, 'fill-outline-color', DARK_GREEN); } catch (_) {}
+    }
+
+    // Hide any remaining greenery border lines
+    if ((sl === 'landcover' || sl === 'landuse' || sl === 'park') && layer.type === 'line') {
+      map.setLayoutProperty(layer.id, 'visibility', 'none');
+    }
+
+    // Hide any other line layers not explicitly handled (catches stray park outlines etc.)
+    if (layer.type === 'line' && !sl && layer.id.match(/park|garden|nature|leisure|green/i)) {
+      map.setLayoutProperty(layer.id, 'visibility', 'none');
+    }
+
+    // Water → dark steel blue
+    if (sl === 'water' && layer.type === 'fill') {
+      map.setPaintProperty(layer.id, 'fill-color', '#3A5068');
+    }
+    if (sl === 'water' && layer.type === 'line') {
+      map.setPaintProperty(layer.id, 'line-color', '#3A5068');
+    }
+    if (sl === 'waterway' && layer.type === 'line') {
+      map.setPaintProperty(layer.id, 'line-color', '#3A5068');
+    }
+
+    // Footpaths → dashed light grey
+    if (sl === 'transportation' && layer.type === 'line' &&
+        (layer.id.includes('path') || layer.id.includes('pedestrian'))) {
+      map.setPaintProperty(layer.id, 'line-color', '#7A7A7A');
+      map.setPaintProperty(layer.id, 'line-dasharray', [2, 2]);
+    }
+
+    // Pedestrian zone fills → dim, low opacity
+    if (sl === 'transportation' && layer.type === 'fill' && layer.id.includes('pedestrian')) {
+      map.setPaintProperty(layer.id, 'fill-color', '#5A5A5A');
+      map.setPaintProperty(layer.id, 'fill-opacity', 0.25);
     }
 
     // Suppress railway lines to a faint ghost
     if (sl === 'transportation' && layer.type === 'line' && filterStr.includes('rail')) {
-      map.setPaintProperty(layer.id, 'line-opacity', 0.12);
+      map.setPaintProperty(layer.id, 'line-opacity', 0.1);
     }
 
-    // Surface roads (road_* and bridge_*): white fill, light grey casing
+    // Roads → near-black fill, darker casing
     if (sl === 'transportation' && layer.type === 'line' && isRoadLine(layer.id)) {
       const isSurface = layer.id.startsWith('road_') || layer.id.startsWith('bridge_');
       const isTunnel  = layer.id.startsWith('tunnel_');
       const isCasing  = layer.id.endsWith('_casing');
 
       if (isSurface || isTunnel) {
-        map.setPaintProperty(layer.id, 'line-color', isCasing ? '#C8C8C8' : '#FFFFFF');
-        if (isTunnel) {
-          map.setPaintProperty(layer.id, 'line-opacity', 0.7);
+        if (isCasing) {
+          map.setLayoutProperty(layer.id, 'visibility', 'none');
+        } else {
+          map.setPaintProperty(layer.id, 'line-color', ROAD_FILL);
+          if (isTunnel) map.setPaintProperty(layer.id, 'line-opacity', 0.5);
         }
       }
     }
 
-    // Hide all road/route name labels
+    // Hide all POI icons (shops, parking, letterboxes, amenities, etc.)
+    if (sl === 'poi') {
+      map.setLayoutProperty(layer.id, 'visibility', 'none');
+    }
+
+    // Hide road name labels
     if (sl === 'transportation_name') {
       map.setLayoutProperty(layer.id, 'visibility', 'none');
     }
 
-    // Flatten buildings: hide 3D extrusions, recolor + extend 2D fill to all zoom levels
+    // Buildings: hide 3D extrusions, recolor 2D fill
     if (sl === 'building') {
       if (layer.type === 'fill-extrusion') {
         map.setLayoutProperty(layer.id, 'visibility', 'none');
       } else if (layer.type === 'fill') {
         map.setPaintProperty(layer.id, 'fill-color', BUILDING_COLOR);
-        map.setPaintProperty(layer.id, 'fill-outline-color', '#D4A870');
+        map.setPaintProperty(layer.id, 'fill-outline-color', BUILDING_OUTLINE);
         map.setLayerZoomRange(layer.id, 13, 24);
       }
     }
 
-    // Recolor residential landuse (low-zoom stand-in for buildings) — same color as
-    // building fill, extended to overlap so the zoom-out transition is seamless
+    // Residential landuse (low-zoom building stand-in)
     if (layer.id === 'landuse_residential') {
       map.setPaintProperty(layer.id, 'fill-color', BUILDING_COLOR);
-      map.setPaintProperty(layer.id, 'fill-opacity', 0.5);
+      map.setPaintProperty(layer.id, 'fill-opacity', 0.65);
       map.setLayerZoomRange(layer.id, 0, 14);
     }
 
-    // Repurpose boundary_3 as the Prague city outline:
-    // narrow to admin_level=3 (Praha as EU cohesion region), make it bold and solid
+    // City boundary → white
     if (layer.id === 'boundary_3') {
       map.setFilter(layer.id, ['all',
         ['==', ['get', 'admin_level'], 3],
         ['!=', ['get', 'maritime'], 1],
       ]);
-      map.setPaintProperty(layer.id, 'line-color', '#111111');
+      map.setPaintProperty(layer.id, 'line-color', '#FFFFFF');
       map.setPaintProperty(layer.id, 'line-width', [
-        'interpolate', ['linear'], ['zoom'], 5, 1.5, 8, 2.5, 12, 4, 15, 5,
+        'interpolate', ['linear'], ['zoom'], 5, 1.5, 8, 2.5, 12, 3.5, 15, 5,
       ]);
       map.setPaintProperty(layer.id, 'line-dasharray', [1, 0]);
       map.setPaintProperty(layer.id, 'line-opacity', 0.9);
+    }
+
+    // All text labels → off-white with dark halo
+    if (layer.type === 'symbol') {
+      try {
+        map.setPaintProperty(layer.id, 'text-color', '#F5F5F5');
+        map.setPaintProperty(layer.id, 'text-halo-color', 'rgba(20, 20, 28, 0.85)');
+        map.setPaintProperty(layer.id, 'text-halo-width', 1.5);
+      } catch (_) { /* layer may not have text paint props */ }
     }
 
     // Hide granular place labels; keep city/town/suburb/quarter/neighbourhood
@@ -117,7 +156,8 @@ export function applyStyleOverrides(map: Map): void {
   }
 }
 
-const OUTSIDE_FILL = '#F2EFEA';
+// Outside-city mask — dark cold grey, slightly darker than the unbuilt background
+const OUTSIDE_FILL = '#38424A';
 
 export function applyBoundaryMask(map: Map, ring: [number, number][]): void {
   const world: [number, number][] = [[-180,-90],[180,-90],[180,90],[-180,90],[-180,-90]];
@@ -137,6 +177,7 @@ export function applyBoundaryMask(map: Map, ring: [number, number][]): void {
     paint: { 'fill-color': OUTSIDE_FILL, 'fill-opacity': 1 },
   });
 
+  // City boundary redrawn on top of the mask — white
   map.addLayer({
     id: 'prague-outer-boundary-top',
     type: 'line',
@@ -145,10 +186,9 @@ export function applyBoundaryMask(map: Map, ring: [number, number][]): void {
     filter: ['all', ['==', ['get', 'admin_level'], 3], ['!=', ['get', 'maritime'], 1]],
     layout: { 'line-join': 'round', 'line-cap': 'round' },
     paint: {
-      'line-color': '#111111',
-      'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1.5, 8, 2.5, 12, 4, 15, 5],
+      'line-color': '#FFFFFF',
+      'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1.5, 8, 2.5, 12, 3.5, 15, 5],
       'line-opacity': 0.9,
     },
   });
-
 }

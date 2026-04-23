@@ -9,6 +9,30 @@ import { createLayerControls, type LayerGroup } from './ui/layerControls';
 import type { Map } from 'maplibre-gl';
 import './style.css';
 
+function createHeader(): void {
+  const header = document.createElement('div');
+  header.className = 'metro-header';
+  header.innerHTML = `
+    <div class="metro-header-eyebrow">Pražská integrovaná doprava</div>
+    <div class="metro-header-title">Metro Praha</div>
+    <div class="metro-header-lines">
+      <span class="metro-line-badge">
+        <span class="metro-line-pip" style="background:#00A650"></span>A
+      </span>
+      <span class="metro-line-badge">
+        <span class="metro-line-pip" style="background:#FFD200"></span>B
+      </span>
+      <span class="metro-line-badge">
+        <span class="metro-line-pip" style="background:#EF2323"></span>C
+      </span>
+      <span class="metro-line-badge">
+        <span class="metro-line-pip" style="background:#1570EF"></span>D
+      </span>
+    </div>
+  `;
+  document.getElementById('app')?.appendChild(header);
+}
+
 function buildLayerGroups(map: Map, hasMetro: boolean, hasTrams: boolean): LayerGroup[] {
   const allLayers = map.getStyle().layers;
   const allLayerIds = allLayers.map(l => l.id);
@@ -16,12 +40,14 @@ function buildLayerGroups(map: Map, hasMetro: boolean, hasTrams: boolean): Layer
   // Tram transit layers added dynamically
   const tramIds = allLayerIds.filter(id => id.startsWith('transit-layer-tram'));
 
-  // Planned/proposed subway layers: subway-* except A/B/C
+  // Planned/proposed subway layers: subway-* except A/B/C.
+  // parts[3] is the ref (index after 'transit','layer',mode) — handles -outline/-bg suffixes correctly.
   const existingRefs = new Set(['A', 'B', 'C']);
-  const plannedIds = allLayerIds.filter(id =>
-    (id.startsWith('transit-layer-subway-') || id.startsWith('transit-layer-light_metro-') || id.startsWith('transit-layer-light_rail-')) &&
-    !existingRefs.has(id.split('-').pop() ?? '')
-  );
+  const plannedIds = allLayerIds.filter(id => {
+    if (!id.startsWith('transit-layer-subway-') && !id.startsWith('transit-layer-light_metro-') && !id.startsWith('transit-layer-light_rail-')) return false;
+    const ref = id.split('-')[3];
+    return ref !== undefined && !existingRefs.has(ref);
+  });
 
   // Building fill layers (2D footprints) from base map
   const buildingIds = allLayers
@@ -42,14 +68,15 @@ function buildLayerGroups(map: Map, hasMetro: boolean, hasTrams: boolean): Layer
       label: 'Metro',
       // Tricolor swatch: A green | B yellow | C red
       color: 'linear-gradient(90deg, #00A650 33%, #FFD200 33% 66%, #EF2323 66%)',
-      layerIds: ['transit-layer-subway-A', 'transit-layer-subway-B', 'transit-layer-subway-C']
-        .filter(id => !!map.getLayer(id)),
+      layerIds: ['A', 'B', 'C'].flatMap(ref =>
+        [`transit-layer-subway-${ref}-outline`, `transit-layer-subway-${ref}`].filter(id => !!map.getLayer(id))
+      ),
     });
     groups.push({
       id: 'stops',
       label: 'Metro stops',
       color: '#CCCCCC',
-      layerIds: map.getLayer('metro-stops') ? ['metro-stops'] : [],
+      layerIds: ['metro-stops', 'metro-stop-labels'].filter(id => !!map.getLayer(id)),
     });
   }
 
@@ -102,6 +129,7 @@ function buildLayerGroups(map: Map, hasMetro: boolean, hasTrams: boolean): Layer
 }
 
 async function main() {
+  createHeader();
   const map = initMap('app');
   await new Promise<void>(resolve => map.once('style.load', resolve));
 
@@ -129,9 +157,14 @@ async function main() {
   ]);
 
   if (tramData) renderTransitLines(map, parseTransitLines(tramData));
+
+  const proposedStops = getProposedLines().flatMap(l => l.stops ?? []);
+
   if (metroData) {
     renderTransitLines(map, parseTransitLines(metroData));
-    renderMetroStops(map, parseMetroStops(metroData));
+    renderMetroStops(map, [...parseMetroStops(metroData), ...proposedStops]);
+  } else {
+    renderMetroStops(map, proposedStops);
   }
 
   createLayerControls(map, buildLayerGroups(map, !!metroData, !!tramData));

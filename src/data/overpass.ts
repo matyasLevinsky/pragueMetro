@@ -20,8 +20,15 @@ export interface OsmRelation {
   tags: Record<string, string>;
 }
 
+// Top-level node elements returned by `out tags` (no lat/lon, only id + tags)
+export interface OsmNodeElement {
+  type: 'node';
+  id: number;
+  tags?: Record<string, string>;
+}
+
 export interface OverpassResponse {
-  elements: OsmRelation[];
+  elements: (OsmRelation | OsmNodeElement)[];
 }
 
 async function loadJson(path: string): Promise<OverpassResponse> {

@@ -17,7 +17,7 @@ export function createLayerControls(map: Map, groups: LayerGroup[]): void {
 
   const title = document.createElement('div');
   title.className = 'layer-controls-title';
-  title.textContent = 'Layers';
+  title.textContent = 'Vrstvy';
   panel.appendChild(title);
 
   for (const group of visible) {
@@ -46,6 +46,7 @@ export function createLayerControls(map: Map, groups: LayerGroup[]): void {
     }
 
     const labelEl = document.createElement('span');
+    labelEl.className = 'layer-toggle-label';
     labelEl.textContent = group.label;
 
     row.appendChild(checkbox);

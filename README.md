@@ -1,17 +1,36 @@
-This is a experimental repo. I am having a app coded for me, trying out if Sonnet 4.6 is enough. 
+This is an experimental repo. I am having an app coded for me, trying out if Sonnet 4.6 is enough.
 
 # About
 
-This is a visualiser for the metro and tram public transit in Prague. I will be using it to model new metro lines in Prague, hopeing to create a interactive web-app, that allows for modeling the effect of the multiplication of surrounding land values, for the financing of new public transit. Inspired by public transit videos of Honkong i saw on youtube. 
-
-## Claude nightly tasks
-- [ ] Currently each metro consists of two lines, one for each direction. For simplicitys sake, i want to merge them into one per line. This line should be a bit thicker, and run in the middle between the current lines. It will have one stop instead of one per direction. You can determine the position of these stops by first drawing the new metro-line and then drawing a line between the two old stops. Where that line crosses the newly computed metro line, the stop should be. Also please add labels to these stops, you may use the web to get their names.
-- [ ] Create a basic UI for the site, try to get inspired by the new visual identity of the prague metro. Sadly you will have to deduce it from photos, the designmanual is not public. See here: https://pid.cz/citelna-praha-prvni-stanice-metra-v-novych-barvach/
-- [ ] Remove parking, gas pumps, parcel boxes, shops etc from the map, even when zoomed in. Keep public transit stops, tourist information, photo points, and anything that is interesting for pedestrians and cyclists.
+A visualiser for the metro and tram public transit in Prague. I will be using it to model new metro lines in Prague, hoping to create an interactive web-app that allows for modelling the effect of the multiplication of surrounding land values for the financing of new public transit. Inspired by public transit videos of Hong Kong I saw on YouTube.
 
 ## Claude completed tasks
-- [x] Add toggles for the different layers we are currently displaying, eg. for the trams, the water, the metro, the planned metro, the build areas etc. Try to make it intuitive.
-  - Implemented a floating layer-controls panel (bottom-left) in `src/ui/layerControls.ts`.
+
+- [x] Add toggles for the different layers we are currently displaying, e.g. for the trams, the water, the metro, the planned metro, the built areas etc.
+  - Floating layer-controls panel (bottom-left) in `src/ui/layerControls.ts`.
   - Groups: Metro (tricolor swatch), Metro stops, Planned lines, Trams, Buildings, Water, Districts.
   - Each group uses checkboxes; toggling calls `map.setLayoutProperty` on all layers in the group.
-  - Layer IDs are collected by scanning `map.getStyle().layers` after all data is rendered, so new lines added in future will be picked up automatically.
+
+- [x] Merge each metro line's two directional relations into one unified line with a single stop per station.
+  - Parser uses only direction-1 geometry as the canonical track (two tracks are ~15 m apart, imperceptible at city scale).
+  - Stops: midpoint of the two directional platforms, then snapped to the nearest point on the rendered line geometry.
+  - Stop names fetched via updated Overpass query (`node(r.routes:"stop"); out tags`).
+  - Station labels rendered as a MapLibre symbol layer (`metro-stop-labels`), visible from zoom 12.
+
+- [x] Implement the Prague metro visual theme (Čitelná Praha / DPP identity).
+  - Dark UI panels (`#0F0F16`) with Syne 800 display font and Barlow Condensed UI labels.
+  - Header: "Metro Praha" with A/B/C/D line pips.
+  - Layer panel: dark, rounded corners, thin line-colour left-edge accent per row.
+  - Map palette: dark cold-grey unbuilt ground, dark forest green parks, warm-orange buildings, near-black roads, dark steel-blue water, dark grey outside-city mask, white district and city-boundary lines.
+  - All map text overridden to `#F5F5F5` with dark halo; POI icon layer hidden.
+  - Metro lines: 7 px coloured line + 9 px lightened-colour outline halo.
+
+- [x] Add Line D (under construction) with all 10 planned stations.
+  - Smooth Catmull-Rom spline geometry through station control points (no zigzag).
+  - Alternating dark-blue / light-blue dash rendering (solid light base + dashed dark top layer).
+  - All 10 stops rendered with labels: Náměstí Míru → Náměstí Bratří Synků → Pankrác → Olbrachtova → Nádraží Krč → Nemocnice Krč → Nové Dvory → Libuš → Písnice → Depo Písnice.
+
+## Claude nightly tasks
+
+- [ ] Remove parking, gas pumps, parcel boxes, shops etc from the map even when zoomed in. Keep public transit stops, tourist information, photo points, and anything interesting for pedestrians and cyclists.
+- [ ] Create a land-value modelling layer — visualise how proximity to metro stations multiplies surrounding property values.

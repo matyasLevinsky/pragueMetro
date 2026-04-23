@@ -53,11 +53,13 @@ async function query(ql) {
 const metroData = await query(`
   [out:json][timeout:60];
   area["name"="Praha"]["admin_level"="4"]->.prague;
-  relation["route"="subway"](area.prague);
-  out geom;
+  relation["route"="subway"](area.prague)->.routes;
+  .routes out geom;
+  node(r.routes:"stop");
+  out tags;
 `);
 writeFileSync(join(OUT_DIR, 'metro.json'), JSON.stringify(metroData));
-console.log(`Saved ${metroData.elements.length} metro relations`);
+console.log(`Saved ${metroData.elements.length} metro elements (relations + stop nodes)`);
 
 const tramData = await query(`
   [out:json][timeout:120];

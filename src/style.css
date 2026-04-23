@@ -1,13 +1,29 @@
-* {
+:root {
+  --bg-panel:       #0F0F16;
+  --bg-panel-hover: #16161F;
+  --border:         #1E1E2C;
+  --border-subtle:  #161620;
+  --text-primary:   #E8E3D5;
+  --text-secondary: #5E5E72;
+  --text-dim:       #3A3A4A;
+  --line-a:         #00A650;
+  --line-b:         #FFD200;
+  --line-c:         #EF2323;
+  --line-d:         #1570EF;
+  --font-display:   'Syne', sans-serif;
+  --font-ui:        'Barlow Condensed', sans-serif;
+}
+
+*, *::before, *::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
-html,
-body {
+html, body {
   height: 100%;
   width: 100%;
+  background: #0F0F16;
 }
 
 #app {
@@ -16,56 +32,174 @@ body {
   position: relative;
 }
 
-/* Layer toggle panel */
+/* ── Header ─────────────────────────────────────────────────── */
+
+.metro-header {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 1000;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px 12px;
+  pointer-events: none;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.55);
+  animation: panelIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.metro-header-eyebrow {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-bottom: 5px;
+}
+
+.metro-header-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 26px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.metro-header-lines {
+  display: flex;
+  gap: 14px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.metro-line-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+.metro-line-pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ── Layer Panel ─────────────────────────────────────────────── */
+
 .layer-controls {
   position: absolute;
-  bottom: 24px;
-  left: 12px;
+  bottom: 28px;
+  left: 16px;
   z-index: 1000;
-  background: #ffffff;
-  border-radius: 8px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
-  padding: 12px 14px;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
-  font-size: 13px;
-  min-width: 152px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0;
+  font-family: var(--font-ui);
+  min-width: 168px;
   user-select: none;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  animation: panelIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
 }
 
 .layer-controls-title {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  font-family: var(--font-ui);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: #888;
-  margin-bottom: 8px;
+  color: var(--text-secondary);
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid var(--border);
 }
 
 .layer-toggle-row {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 3px 0;
   cursor: pointer;
-  color: #111;
+  color: var(--text-primary);
+  transition: background 0.1s ease;
+  border-bottom: 1px solid var(--border-subtle);
+  min-height: 32px;
+}
+
+.layer-toggle-row:last-child {
+  border-bottom: none;
 }
 
 .layer-toggle-row:hover {
-  color: #000;
+  background: var(--bg-panel-hover);
+}
+
+/* Color swatch as left-edge accent stripe */
+.layer-color-swatch {
+  width: 3px;
+  align-self: stretch;
+  flex-shrink: 0;
+  display: block;
+  border-radius: 0;
+  margin-right: 10px;
 }
 
 .layer-toggle-checkbox {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   cursor: pointer;
-  accent-color: #111;
+  accent-color: var(--text-primary);
   flex-shrink: 0;
+  margin-left: 10px;
+  margin-right: 8px;
 }
 
-.layer-color-swatch {
-  width: 14px;
-  height: 10px;
-  border-radius: 2px;
-  flex-shrink: 0;
-  display: inline-block;
+.layer-toggle-label {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding-right: 16px;
+  line-height: 1;
+}
+
+/* ── MapLibre control overrides ──────────────────────────────── */
+
+.maplibregl-ctrl-attrib {
+  background: rgba(15, 15, 22, 0.82) !important;
+  color: var(--text-secondary) !important;
+  font-family: var(--font-ui) !important;
+  font-size: 10px !important;
+  letter-spacing: 0.04em !important;
+  border-radius: 2px !important;
+}
+
+.maplibregl-ctrl-attrib a {
+  color: #555566 !important;
+}
+
+.maplibregl-ctrl-logo {
+  opacity: 0.3 !important;
+  filter: invert(1) !important;
+}
+
+/* ── Load animation ──────────────────────────────────────────── */
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
