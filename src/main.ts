@@ -4,6 +4,7 @@ import { fetchMetroLines, fetchTramLines, fetchPragueBoundary } from './data/ove
 import { parseTransitLines, parseMetroStops } from './data/parser';
 import { renderTransitLines } from './layers/metro';
 import { renderMetroStops } from './layers/stops';
+import { renderLandValueLayer } from './layers/landValue';
 import { getProposedLines } from './routes';
 import { createLayerControls, type LayerGroup } from './ui/layerControls';
 import type { Map } from 'maplibre-gl';
@@ -125,6 +126,15 @@ function buildLayerGroups(map: Map, hasMetro: boolean, hasTrams: boolean): Layer
     });
   }
 
+  if (map.getLayer('land-value-heatmap')) {
+    groups.push({
+      id: 'landvalue',
+      label: 'Land value',
+      color: 'linear-gradient(90deg, rgba(255,210,60,0.5) 0%, rgba(255,100,0,0.9) 100%)',
+      layerIds: ['land-value-heatmap'],
+    });
+  }
+
   return groups;
 }
 
@@ -166,6 +176,16 @@ async function main() {
   } else {
     renderMetroStops(map, proposedStops);
   }
+
+  const allStops = metroData
+    ? [...parseMetroStops(metroData), ...proposedStops]
+    : proposedStops;
+
+  // Insert the heatmap below all transit lines so they remain clearly readable.
+  const firstTransitId = map.getStyle().layers
+    .map(l => l.id)
+    .find(id => id.startsWith('transit-layer-'));
+  renderLandValueLayer(map, allStops, firstTransitId);
 
   createLayerControls(map, buildLayerGroups(map, !!metroData, !!tramData));
 }

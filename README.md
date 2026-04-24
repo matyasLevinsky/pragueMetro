@@ -30,7 +30,13 @@ A visualiser for the metro and tram public transit in Prague. I will be using it
   - Alternating dark-blue / light-blue dash rendering (solid light base + dashed dark top layer).
   - All 10 stops rendered with labels: Náměstí Míru → Náměstí Bratří Synků → Pankrác → Olbrachtova → Nádraží Krč → Nemocnice Krč → Nové Dvory → Libuš → Písnice → Depo Písnice.
 
+- [x] Create a land-value modelling layer — visualise how proximity to metro stations multiplies surrounding property values.
+  - MapLibre GL heatmap (`src/layers/landValue.ts`) using all metro stop positions as input points.
+  - Each station emits a ~800 m walk-shed glow; amber/gold colour scale on the dark base map.
+  - Station zones overlap at interchanges (Muzeum A/C, Florenc B/C, etc.) producing deeper colour — i.e. higher accessibility multiplier.
+  - Layer rendered below transit lines so lines remain legible on top.
+  - Toggle-able via the layer controls panel with an amber-to-orange gradient swatch.
+
 ## Claude nightly tasks
 
 - [ ] Remove parking, gas pumps, parcel boxes, shops etc from the map even when zoomed in. Keep public transit stops, tourist information, photo points, and anything interesting for pedestrians and cyclists.
-- [ ] Create a land-value modelling layer — visualise how proximity to metro stations multiplies surrounding property values.

@@ -32,7 +32,7 @@ node scripts/download-transit-data.mjs   # refresh cached OSM data (metro + tram
 ### Key directories
 - `src/map/` — MapLibre GL map init (`index.ts`), style overrides and boundary mask (`style.ts`)
 - `src/data/` — `overpass.ts` type definitions + fetch helpers; `parser.ts` converts OSM data to `TransitLine[]` and `MetroStop[]`
-- `src/layers/` — MapLibre GL rendering: `metro.ts` (lines + outlines), `stops.ts` (circles + labels)
+- `src/layers/` — MapLibre GL rendering: `metro.ts` (lines + outlines), `stops.ts` (circles + labels), `landValue.ts` (proximity heatmap)
 - `src/routes/proposed/` — TypeScript files defining planned/hypothetical lines; `lineD.ts` uses Catmull-Rom spline smoothing and defines its own stop list
 - `src/ui/` — `layerControls.ts` renders the bottom-left layer toggle panel
 - `public/data/` — cached Overpass responses; refresh with the download script
@@ -79,6 +79,13 @@ Applied once after `style.load`. Key overrides:
 - Panel colours: `#0F0F16` background, `#1E1E2C` border, `#E8E3D5` text
 - Both panels (header + layer controls) animate in with a slide-from-left on load
 - Layer controls panel: thin 3 px colour-stripe left edge per row as swatch
+
+### Land-value layer (`src/layers/landValue.ts`)
+`renderLandValueLayer(map, stops, beforeId?)` adds a heatmap visualising how proximity to metro stations multiplies surrounding property values.
+- Each station contributes a ~800 m walk-shed blob (pixel radius interpolated per zoom level for Prague ~50 °N).
+- Colour scale: transparent → amber → deep orange. Where station zones overlap the density increases, reflecting higher accessibility multipliers.
+- Inserted below all transit lines via `beforeId` (the first `transit-layer-*` id), keeping lines legible on top.
+- Registered in layer controls as the `landvalue` group with an amber-to-orange gradient swatch.
 
 ### Layer controls (`src/ui/layerControls.ts`)
 `createLayerControls(map, groups)` builds a floating panel (bottom-left) with checkbox toggles.
