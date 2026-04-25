@@ -32,7 +32,7 @@ node scripts/download-transit-data.mjs   # refresh cached OSM data (metro + tram
 ### Key directories
 - `src/map/` — MapLibre GL map init (`index.ts`), style overrides and boundary mask (`style.ts`)
 - `src/data/` — `overpass.ts` type definitions + fetch helpers; `parser.ts` converts OSM data to `TransitLine[]` and `MetroStop[]`
-- `src/layers/` — MapLibre GL rendering: `metro.ts` (lines + outlines), `stops.ts` (circles + labels)
+- `src/layers/` — MapLibre GL rendering: `metro.ts` (lines + outlines), `stops.ts` (circles + labels), `landValue.ts` (land-value heatmap)
 - `src/routes/proposed/` — TypeScript files defining planned/hypothetical lines; `lineD.ts` uses Catmull-Rom spline smoothing and defines its own stop list
 - `src/ui/` — `layerControls.ts` renders the bottom-left layer toggle panel
 - `public/data/` — cached Overpass responses; refresh with the download script
@@ -79,6 +79,13 @@ Applied once after `style.load`. Key overrides:
 - Panel colours: `#0F0F16` background, `#1E1E2C` border, `#E8E3D5` text
 - Both panels (header + layer controls) animate in with a slide-from-left on load
 - Layer controls panel: thin 3 px colour-stripe left edge per row as swatch
+
+### Land-value heatmap (`src/layers/landValue.ts`)
+`renderLandValueLayer(map, stops)` adds a MapLibre GL `heatmap` layer (`land-value-heatmap`) using all metro stop positions as point sources.
+- Equal weight per station; intensity and radius both scale with zoom to approximate a constant ~1 km real-world catchment radius.
+- Colour ramp: transparent → gold → amber → deep orange (avoids green/yellow/red/blue used by lines A/B/C/D).
+- Inserted below `metro-stops` so station markers and labels remain on top.
+- Returned layer IDs are passed to `buildLayerGroups` to appear as the first toggle in the layer panel ("Land value zones").
 
 ### Layer controls (`src/ui/layerControls.ts`)
 `createLayerControls(map, groups)` builds a floating panel (bottom-left) with checkbox toggles.

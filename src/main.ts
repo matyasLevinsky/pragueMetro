@@ -4,6 +4,7 @@ import { fetchMetroLines, fetchTramLines, fetchPragueBoundary } from './data/ove
 import { parseTransitLines, parseMetroStops } from './data/parser';
 import { renderTransitLines } from './layers/metro';
 import { renderMetroStops } from './layers/stops';
+import { renderLandValueLayer } from './layers/landValue';
 import { getProposedLines } from './routes';
 import { createLayerControls, type LayerGroup } from './ui/layerControls';
 import type { Map } from 'maplibre-gl';
@@ -33,7 +34,7 @@ function createHeader(): void {
   document.getElementById('app')?.appendChild(header);
 }
 
-function buildLayerGroups(map: Map, hasMetro: boolean, hasTrams: boolean): LayerGroup[] {
+function buildLayerGroups(map: Map, hasMetro: boolean, hasTrams: boolean, landValueIds: string[]): LayerGroup[] {
   const allLayers = map.getStyle().layers;
   const allLayerIds = allLayers.map(l => l.id);
 
@@ -61,6 +62,15 @@ function buildLayerGroups(map: Map, hasMetro: boolean, hasTrams: boolean): Layer
     .map(l => l.id);
 
   const groups: LayerGroup[] = [];
+
+  if (landValueIds.length > 0) {
+    groups.push({
+      id: 'land-value',
+      label: 'Land value zones',
+      color: 'linear-gradient(90deg, rgba(255,215,0,0.7) 0%, rgba(240,95,0,0.85) 50%, rgba(195,20,0,0.95) 100%)',
+      layerIds: landValueIds,
+    });
+  }
 
   if (hasMetro) {
     groups.push({
@@ -159,15 +169,21 @@ async function main() {
   if (tramData) renderTransitLines(map, parseTransitLines(tramData));
 
   const proposedStops = getProposedLines().flatMap(l => l.stops ?? []);
+  const allStops = metroData
+    ? [...parseMetroStops(metroData), ...proposedStops]
+    : proposedStops;
+
+  // Land-value heatmap added before metro stops so stops render on top
+  const landValueIds = renderLandValueLayer(map, allStops);
 
   if (metroData) {
     renderTransitLines(map, parseTransitLines(metroData));
-    renderMetroStops(map, [...parseMetroStops(metroData), ...proposedStops]);
+    renderMetroStops(map, allStops);
   } else {
     renderMetroStops(map, proposedStops);
   }
 
-  createLayerControls(map, buildLayerGroups(map, !!metroData, !!tramData));
+  createLayerControls(map, buildLayerGroups(map, !!metroData, !!tramData, landValueIds));
 }
 
 main();
