@@ -4,6 +4,7 @@ import { fetchMetroLines, fetchTramLines, fetchPragueBoundary } from './data/ove
 import { parseTransitLines, parseMetroStops } from './data/parser';
 import { renderTransitLines } from './layers/metro';
 import { renderMetroStops } from './layers/stops';
+import { renderLandValueLayer, LAND_VALUE_LAYER_IDS } from './layers/landValue';
 import { getProposedLines } from './routes';
 import { createLayerControls, type LayerGroup } from './ui/layerControls';
 import type { Map } from 'maplibre-gl';
@@ -125,6 +126,16 @@ function buildLayerGroups(map: Map, hasMetro: boolean, hasTrams: boolean): Layer
     });
   }
 
+  const landValueIds = LAND_VALUE_LAYER_IDS.filter(id => !!map.getLayer(id));
+  if (landValueIds.length > 0) {
+    groups.push({
+      id: 'land-value',
+      label: 'Land value premium',
+      color: 'linear-gradient(90deg, rgba(253,231,76,0.9) 0%, rgba(240,110,20,1) 50%, rgba(165,10,10,1) 100%)',
+      layerIds: landValueIds,
+    });
+  }
+
   return groups;
 }
 
@@ -162,8 +173,11 @@ async function main() {
 
   if (metroData) {
     renderTransitLines(map, parseTransitLines(metroData));
-    renderMetroStops(map, [...parseMetroStops(metroData), ...proposedStops]);
+    const allStops = [...parseMetroStops(metroData), ...proposedStops];
+    renderLandValueLayer(map, allStops);
+    renderMetroStops(map, allStops);
   } else {
+    renderLandValueLayer(map, proposedStops);
     renderMetroStops(map, proposedStops);
   }
 

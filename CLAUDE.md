@@ -32,7 +32,7 @@ node scripts/download-transit-data.mjs   # refresh cached OSM data (metro + tram
 ### Key directories
 - `src/map/` — MapLibre GL map init (`index.ts`), style overrides and boundary mask (`style.ts`)
 - `src/data/` — `overpass.ts` type definitions + fetch helpers; `parser.ts` converts OSM data to `TransitLine[]` and `MetroStop[]`
-- `src/layers/` — MapLibre GL rendering: `metro.ts` (lines + outlines), `stops.ts` (circles + labels)
+- `src/layers/` — MapLibre GL rendering: `metro.ts` (lines + outlines), `stops.ts` (circles + labels), `landValue.ts` (heatmap)
 - `src/routes/proposed/` — TypeScript files defining planned/hypothetical lines; `lineD.ts` uses Catmull-Rom spline smoothing and defines its own stop list
 - `src/ui/` — `layerControls.ts` renders the bottom-left layer toggle panel
 - `public/data/` — cached Overpass responses; refresh with the download script
@@ -84,3 +84,12 @@ Applied once after `style.load`. Key overrides:
 `createLayerControls(map, groups)` builds a floating panel (bottom-left) with checkbox toggles.
 Each `LayerGroup` has `{ id, label, color?, layerIds }`. Toggling calls `map.setLayoutProperty` for every layer in the group.
 Groups are assembled in `main.ts` after all transit layers are rendered. The Metro group explicitly lists both the outline and main layer IDs for A/B/C to ensure both are toggled together.
+Checkbox initial state is derived from the actual layer `visibility` layout property (supports layers that start hidden, like the land-value heatmap).
+
+### Land-value modelling layer (`src/layers/landValue.ts`)
+`renderLandValueLayer(map, stops)` adds a MapLibre `heatmap` layer (`land-value-heatmap`) sourced from all metro stop positions.
+- Source: `land-value-source` — GeoJSON FeatureCollection of stop points (equal weight 1)
+- Radius: interpolated by zoom level to approximate the ~800 m land-value catchment area (9 px at z9 → 360 px at z15)
+- Intensity: scales up with zoom (0.3 → 2.2) so the halo appears spatially consistent
+- Colour: transparent → gold → orange → deep red (higher density = closer to station = higher premium)
+- Starts hidden; toggled via the "Land value premium" row with a gold–orange–red gradient swatch
