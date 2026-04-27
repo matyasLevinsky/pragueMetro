@@ -125,6 +125,17 @@ function buildLayerGroups(map: Map, hasMetro: boolean, hasTrams: boolean): Layer
     });
   }
 
+  // Selective POIs: transit stops, tourist spots, cyclist-relevant (zoom 14+)
+  const poiLayerIds = ['poi-selective-circles', 'poi-selective-labels'].filter(id => !!map.getLayer(id));
+  if (poiLayerIds.length > 0) {
+    groups.push({
+      id: 'poi',
+      label: 'Points of interest',
+      color: '#D4A843',
+      layerIds: poiLayerIds,
+    });
+  }
+
   return groups;
 }
 

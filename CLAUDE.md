@@ -70,7 +70,7 @@ Applied once after `style.load`. Key overrides:
 - Roads: warm grey `#5E5448`; casings hidden
 - Buildings: warm orange `#B07858`, outline `#C8A888`
 - Water/waterway: dark steel blue `#3A5068`
-- All POI icons (`source-layer: poi`): hidden
+- All base-map POI layers (`source-layer: poi`): blanket-hidden, then two custom layers (`poi-selective-circles`, `poi-selective-labels`) re-add only transit, tourist, and cyclist-relevant classes (bus, railway, aerialway, entrance, attraction, art_gallery, castle, zoo, information, park, bicycle)
 - All symbol text: `#F5F5F5` with dark halo
 - District lines: white at 55% opacity; city boundary: white
 

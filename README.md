@@ -30,7 +30,15 @@ A visualiser for the metro and tram public transit in Prague. I will be using it
   - Alternating dark-blue / light-blue dash rendering (solid light base + dashed dark top layer).
   - All 10 stops rendered with labels: Náměstí Míru → Náměstí Bratří Synků → Pankrác → Olbrachtova → Nádraží Krč → Nemocnice Krč → Nové Dvory → Libuš → Písnice → Depo Písnice.
 
+## Claude completed tasks
+
+- [x] Remove parking, gas pumps, parcel boxes, shops etc from the map even when zoomed in. Keep public transit stops, tourist information, photo points, and anything interesting for pedestrians and cyclists.
+  - All base-map POI layers (`source-layer: poi`) remain blanket-hidden.
+  - Two new custom layers (`poi-selective-circles`, `poi-selective-labels`) are added in `src/map/style.ts` after the style-override loop.
+  - Filter keeps only: `bus`, `railway`, `aerialway`, `entrance` (transit); `attraction`, `art_gallery`, `castle`, `zoo`, `information` (tourist/cultural); `park`, `bicycle` (outdoor/cyclist).
+  - Circles coloured by category (blue = transit, amber = tourist, green = outdoor); labels appear from zoom 15.
+  - "Points of interest" toggle group added to the layer-controls panel (amber swatch).
+
 ## Claude nightly tasks
 
-- [ ] Remove parking, gas pumps, parcel boxes, shops etc from the map even when zoomed in. Keep public transit stops, tourist information, photo points, and anything interesting for pedestrians and cyclists.
 - [ ] Create a land-value modelling layer — visualise how proximity to metro stations multiplies surrounding property values.

@@ -96,7 +96,8 @@ export function applyStyleOverrides(map: Map): void {
       }
     }
 
-    // Hide all POI icons (shops, parking, letterboxes, amenities, etc.)
+    // Hide all POI icons — commercial, parking, gas, parcel boxes, shops, etc.
+    // Selective transit/tourist/cyclist POIs are re-added below via custom layers.
     if (sl === 'poi') {
       map.setLayoutProperty(layer.id, 'visibility', 'none');
     }
@@ -154,6 +155,61 @@ export function applyStyleOverrides(map: Map): void {
       }
     }
   }
+
+  // Re-add only transit + tourist + cyclist-relevant POIs.
+  // Everything else (shops, parking, fuel, post boxes, offices…) stays hidden.
+  const GOOD_POI_CLASSES: string[] = [
+    // Transit access points
+    'bus', 'railway', 'aerialway', 'entrance',
+    // Cultural & tourist
+    'attraction', 'art_gallery', 'castle', 'zoo', 'information',
+    // Outdoor / active
+    'park', 'bicycle',
+  ];
+
+  map.addLayer({
+    id: 'poi-selective-circles',
+    type: 'circle',
+    source: 'openmaptiles',
+    'source-layer': 'poi',
+    minzoom: 14,
+    filter: ['in', ['get', 'class'], ['literal', GOOD_POI_CLASSES]],
+    paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 3, 17, 5],
+      'circle-color': [
+        'match', ['get', 'class'],
+        ['bus', 'railway', 'aerialway', 'entrance'], '#4A90D9',
+        ['attraction', 'art_gallery', 'castle', 'zoo', 'information'], '#D4A843',
+        '#6B9E6B',
+      ],
+      'circle-stroke-width': 1,
+      'circle-stroke-color': 'rgba(0,0,0,0.6)',
+      'circle-opacity': 0.9,
+    },
+  });
+
+  map.addLayer({
+    id: 'poi-selective-labels',
+    type: 'symbol',
+    source: 'openmaptiles',
+    'source-layer': 'poi',
+    minzoom: 15,
+    filter: ['in', ['get', 'class'], ['literal', GOOD_POI_CLASSES]],
+    layout: {
+      'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
+      'text-size': ['interpolate', ['linear'], ['zoom'], 15, 10, 17, 12],
+      'text-anchor': 'top',
+      'text-offset': [0, 0.8],
+      'text-font': ['Noto Sans Regular', 'Open Sans Regular'],
+      'text-max-width': 8,
+      'text-optional': true,
+    },
+    paint: {
+      'text-color': '#F5F5F5',
+      'text-halo-color': 'rgba(20, 20, 28, 0.85)',
+      'text-halo-width': 1.5,
+    },
+  });
 }
 
 // Outside-city mask — dark cold grey, slightly darker than the unbuilt background
