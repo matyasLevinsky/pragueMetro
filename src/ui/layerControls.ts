@@ -6,6 +6,8 @@ export interface LayerGroup {
   /** CSS background value for the color swatch (hex, gradient, etc.) */
   color?: string;
   layerIds: string[];
+  /** When false, the toggle starts unchecked and layers stay hidden on load (default: true) */
+  enabled?: boolean;
 }
 
 export function createLayerControls(map: Map, groups: LayerGroup[]): void {
@@ -27,7 +29,7 @@ export function createLayerControls(map: Map, groups: LayerGroup[]): void {
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.className = 'layer-toggle-checkbox';
-    checkbox.checked = true;
+    checkbox.checked = group.enabled !== false;
     checkbox.addEventListener('change', () => {
       const visibility = checkbox.checked ? 'visible' : 'none';
       for (const layerId of group.layerIds) {

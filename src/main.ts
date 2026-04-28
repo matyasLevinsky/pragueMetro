@@ -4,6 +4,7 @@ import { fetchMetroLines, fetchTramLines, fetchPragueBoundary } from './data/ove
 import { parseTransitLines, parseMetroStops } from './data/parser';
 import { renderTransitLines } from './layers/metro';
 import { renderMetroStops } from './layers/stops';
+import { renderLandValueLayer } from './layers/landValue';
 import { getProposedLines } from './routes';
 import { createLayerControls, type LayerGroup } from './ui/layerControls';
 import type { Map } from 'maplibre-gl';
@@ -125,6 +126,16 @@ function buildLayerGroups(map: Map, hasMetro: boolean, hasTrams: boolean): Layer
     });
   }
 
+  if (map.getLayer('land-value-heat')) {
+    groups.push({
+      id: 'land-value',
+      label: 'Land value',
+      color: 'linear-gradient(90deg, rgba(60,30,0,0.4) 0%, rgba(210,140,0,0.7) 50%, rgba(255,215,50,0.9) 100%)',
+      layerIds: ['land-value-heat'],
+      enabled: false,
+    });
+  }
+
   return groups;
 }
 
@@ -162,9 +173,15 @@ async function main() {
 
   if (metroData) {
     renderTransitLines(map, parseTransitLines(metroData));
-    renderMetroStops(map, [...parseMetroStops(metroData), ...proposedStops]);
+    const existingStops = parseMetroStops(metroData);
+    renderMetroStops(map, [...existingStops, ...proposedStops]);
+    renderLandValueLayer(map, [
+      ...existingStops.map(s => ({ ...s, weight: 1.0 })),
+      ...proposedStops.map(s => ({ ...s, weight: 0.65 })),
+    ]);
   } else {
     renderMetroStops(map, proposedStops);
+    renderLandValueLayer(map, proposedStops.map(s => ({ ...s, weight: 0.65 })));
   }
 
   createLayerControls(map, buildLayerGroups(map, !!metroData, !!tramData));

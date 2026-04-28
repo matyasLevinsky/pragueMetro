@@ -32,7 +32,7 @@ node scripts/download-transit-data.mjs   # refresh cached OSM data (metro + tram
 ### Key directories
 - `src/map/` — MapLibre GL map init (`index.ts`), style overrides and boundary mask (`style.ts`)
 - `src/data/` — `overpass.ts` type definitions + fetch helpers; `parser.ts` converts OSM data to `TransitLine[]` and `MetroStop[]`
-- `src/layers/` — MapLibre GL rendering: `metro.ts` (lines + outlines), `stops.ts` (circles + labels)
+- `src/layers/` — MapLibre GL rendering: `metro.ts` (lines + outlines), `stops.ts` (circles + labels), `landValue.ts` (land-value heatmap)
 - `src/routes/proposed/` — TypeScript files defining planned/hypothetical lines; `lineD.ts` uses Catmull-Rom spline smoothing and defines its own stop list
 - `src/ui/` — `layerControls.ts` renders the bottom-left layer toggle panel
 - `public/data/` — cached Overpass responses; refresh with the download script
@@ -82,5 +82,14 @@ Applied once after `style.load`. Key overrides:
 
 ### Layer controls (`src/ui/layerControls.ts`)
 `createLayerControls(map, groups)` builds a floating panel (bottom-left) with checkbox toggles.
-Each `LayerGroup` has `{ id, label, color?, layerIds }`. Toggling calls `map.setLayoutProperty` for every layer in the group.
+Each `LayerGroup` has `{ id, label, color?, layerIds, enabled? }`. Toggling calls `map.setLayoutProperty` for every layer in the group.
+`enabled` defaults to `true`; set to `false` for analytical overlays that should start hidden (e.g. land-value heatmap).
 Groups are assembled in `main.ts` after all transit layers are rendered. The Metro group explicitly lists both the outline and main layer IDs for A/B/C to ensure both are toggled together.
+
+### Land-value modelling layer (`src/layers/landValue.ts`)
+`renderLandValueLayer(map, stops)` renders a MapLibre heatmap showing how proximity to metro stations influences surrounding land values.
+- Input: `WeightedStop[]` — each stop has `pos`, `name`, and `weight` (1.0 for existing lines A/B/C, 0.65 for under-construction Line D).
+- Warm amber near stations fades to transparent beyond ~1.5 km walking distance.
+- Inserted below `metro-stops` so station markers remain visible on top.
+- Starts hidden (`visibility: none`); user enables via the "Land value" toggle in layer controls.
+- Returns `['land-value-heat']` for wiring into `buildLayerGroups`.
